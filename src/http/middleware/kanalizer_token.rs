@@ -1,5 +1,5 @@
-use laravel::http::{Next, Request, Response, middleware};
 use crate::config::services::Kanalizer;
+use laravel::http::{Next, Request, Response, middleware};
 
 #[middleware]
 pub async fn kanalizer_token(request: Request, next: Next) -> laravel::Result<Response> {

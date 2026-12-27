@@ -8,7 +8,7 @@ pub struct Input {
     text: String,
 }
 
-pub async fn convert(request: Request) ->  laravel::Result<Json<Value>>{
+pub async fn convert(request: Request) -> laravel::Result<Json<Value>> {
     let input: Input = request.json()?;
 
     let kanalizer = kanalizer::Kanalizer::new();
