@@ -1,38 +1,76 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Kanalizer API
 
-## About Laravel
+英単語をカタカナの読みに変換するWebアプリとAPIです。変換には[VOICEVOXのkanalizer](https://github.com/VOICEVOX/kanalizer)（Rust版）を使い、[Laravel for Rust](https://laravel.com/rust)で作っています。
 
-Laravel for Rust is a full-stack web framework built for ambitious applications. We believe building software should be a productive, rewarding experience from day one. Laravel gives you everything you need out of the box by handling the foundational pieces of modern web development, such as:
+公開先：https://kanalizer.laravel.cloud/
 
-- [Simple, fast routing engine](https://laravel.com/rust/docs/routing).
-- Modern frontends in React or Vue with [Inertia](https://laravel.com/rust/docs/inertia).
-- Expressive [request validation](https://laravel.com/rust/docs/validation).
-- Multiple back-ends for [session](https://laravel.com/rust/docs/session) and [cache](https://laravel.com/rust/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/rust/docs/models).
-- Database agnostic [schema migrations](https://laravel.com/rust/docs/migrations).
-- [Robust background job processing](https://laravel.com/rust/docs/queues).
-- [Concurrent task management](https://laravel.com/rust/docs/tasks).
-- [Durable, fault-tolerant workflows](https://laravel.com/rust/docs/workflows).
-- [Real-time event broadcasting](https://laravel.com/rust/docs/broadcasting).
+## 使い方（Web）
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+トップページで英単語を1つ入力すると、カタカナの読みに変換します。
 
-## Learning Laravel
+- 大文字は小文字として扱います
+- スペースや記号、数字、日本語は使えません。文章をそのまま変換することはできないので、単語ごとに変換してください
+- 変換履歴は最大10件まで、このブラウザのcookieに保存されます（サーバーには残りません）
 
-Laravel for Rust has extensive and thorough [documentation](https://laravel.com/rust/docs), making it a breeze to get started with the framework. If you're new to Laravel for Rust, start with the [installation guide](https://laravel.com/rust/docs/installation).
+## 使い方（API）
 
-## Contributing
+```http
+POST /api/kanalizer
+Content-Type: application/json
 
-We welcome bug reports and feature ideas as [issues](https://github.com/laravel/rust/issues). This repository doesn't accept pull requests from outside contributors. Instead, once the Laravel team approves an issue, an agent makes the change and opens the pull request. To learn what makes a good issue and what happens after you open one, check out the [contribution guide](CONTRIBUTING.md).
+{"text": "kanalizer"}
+```
 
-## Code of Conduct
+```json
+{"text": "カナライザー"}
+```
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+- 環境変数 `KANALIZER_TOKEN` を設定すると、`Authorization: Bearer <トークン>` が必須になります（不一致は401）。未設定（空）の場合は誰でも使えます
+- 英字以外の文字が含まれると400、入力が空・100文字超えなどのバリデーションエラーは422を返します
 
-## Security Vulnerabilities
+## 自分で動かす
 
-Please review [our security policy](https://github.com/laravel/rust/security/policy) on how to report security vulnerabilities.
+必要なもの：Rust、Node.js 24
 
-## License
+```shell
+git clone https://github.com/invokable/kanalizer-api.git
+cd kanalizer-api
+npm ci
+cargo run -- key:generate   # .envの作成とAPP_KEYの生成
+cargo run -- migrate        # SQLiteデータベースの作成
+npm run dev                 # 開発サーバー（アプリ＋キュー＋Vite）
+```
 
-Laravel for Rust is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+本番相当で動かす場合は、フロントエンドをビルドしてreleaseで実行します。
+
+```shell
+npm run build
+cargo run --release
+```
+
+### 環境変数
+
+`.env.example` を参照してください。このアプリ固有のものは次のとおりです。
+
+| 変数 | 説明 |
+| --- | --- |
+| `KANALIZER_TOKEN` | APIのBearerトークン。未設定（空）ならAPIは誰でも使えます |
+| `SESSION_DRIVER` | セッションの保存先。既定は `cookie`（履歴はcookieに保存） |
+
+### 注意点
+
+- kanalizerはcrates.ioに未公開のため、git依存で取り込んでいます（[公開要望issue](https://github.com/VOICEVOX/kanalizer/issues/45)）。バージョンは `Cargo.lock` で固定されます
+- kanalizerのビルド時に、モデルをHugging Faceからダウンロードします。ビルド環境がインターネットに届かないとビルドできません
+- 公開先はLaravel Cloudです。デプロイ時は `APP_ENV=production`、`APP_DEBUG=false` と、上記の環境変数を設定してください
+
+## テスト
+
+```shell
+cargo test
+npm run types:check
+npm run check
+```
+
+## ライセンス
+
+[MIT](LICENSE.md)
