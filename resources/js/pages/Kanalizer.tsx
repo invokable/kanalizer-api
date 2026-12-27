@@ -7,9 +7,10 @@ interface HistoryEntry {
 
 interface Props {
     history: HistoryEntry[];
+    apiOpen: boolean;
 }
 
-export default function Kanalizer({ history }: Props) {
+export default function Kanalizer({ history, apiOpen }: Props) {
     return (
         <>
             <Head title="英単語カタカナ変換" />
@@ -91,20 +92,35 @@ export default function Kanalizer({ history }: Props) {
                         </section>
                     )}
 
+                    {apiOpen && (
+                        <p className="mt-10 text-xs leading-5 text-[#706f6c] dark:text-[#A1A09A]">
+                            APIからも利用できます。
+                            <code className="mx-1 rounded bg-[#f0f0ec] px-1 py-0.5 dark:bg-[#222220]">
+                                POST /api/kanalizer
+                            </code>
+                            に
+                            <code className="mx-1 rounded bg-[#f0f0ec] px-1 py-0.5 dark:bg-[#222220]">
+                                {'{"text": "kanalizer"}'}
+                            </code>
+                            を送ると
+                            <code className="mx-1 rounded bg-[#f0f0ec] px-1 py-0.5 dark:bg-[#222220]">
+                                {'{"text": "カナライザー"}'}
+                            </code>
+                            が返ります。
+                        </p>
+                    )}
+
                     <p className="mt-10 text-xs leading-5 text-[#706f6c] dark:text-[#A1A09A]">
-                        APIからも利用できます。
-                        <code className="mx-1 rounded bg-[#f0f0ec] px-1 py-0.5 dark:bg-[#222220]">
-                            POST /api/kanalizer
-                        </code>
-                        に
-                        <code className="mx-1 rounded bg-[#f0f0ec] px-1 py-0.5 dark:bg-[#222220]">
-                            {'{"text": "kanalizer"}'}
-                        </code>
-                        を送ると
-                        <code className="mx-1 rounded bg-[#f0f0ec] px-1 py-0.5 dark:bg-[#222220]">
-                            {'{"text": "カナライザー"}'}
-                        </code>
-                        が返ります。
+                        自分で動かしたい方は、
+                        <a
+                            href="https://github.com/invokable/kanalizer-api"
+                            target="_blank"
+                            rel="noreferrer"
+                            className="underline underline-offset-4 hover:text-black dark:hover:text-white"
+                        >
+                            GitHubのリポジトリ
+                        </a>
+                        をどうぞ。
                     </p>
                 </main>
             </div>
