@@ -4,7 +4,7 @@ This is a full-stack Laravel for Rust application with an Inertia + React + Type
 
 ## このアプリについて（kanalizer-api）
 
-英単語をカタカナの読みに変換するWebページ（トップ、誰でも利用可）とAPI（`POST /api/kanalizer`）です。変換は[VOICEVOXのkanalizer](https://github.com/VOICEVOX/kanalizer)（Rust版、crates.io未公開のためgit依存）。公開先は https://kanalizer.laravel.cloud/ （Laravel Cloud、本番は `KANALIZER_TOKEN` 設定済み）。説明文・UI・バリデーションメッセージ・コミットメッセージは日本語で書きます。
+英単語をカタカナの読みに変換するWebページ（トップ、誰でも利用可）とAPI（`POST /api/kanalizer`）です。変換は[VOICEVOXのkanalizer](https://github.com/VOICEVOX/kanalizer)（Rust版、crates.io未公開のためgit依存）。公開先は https://kanalizer.invokable.net/ （Laravel Cloud、本番は `KANALIZER_TOKEN` 設定済み）。説明文・UI・バリデーションメッセージ・コミットメッセージは日本語で書きます。
 
 守るべき制約：
 
