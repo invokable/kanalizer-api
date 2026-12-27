@@ -4,22 +4,17 @@ use serde_json::{Value, json};
 #[laravel::input]
 #[validate(anyone)]
 pub struct Input {
-    #[validate(required)]
+    // kanalizer only accepts lowercase a-z, so normalize casing up front.
+    #[transform(lowercase)]
+    #[validate(required, max_length(100))]
     text: String,
 }
 
-pub async fn convert(request: Request) -> laravel::Result<Json<Value>> {
-    let input: Input = request.json()?;
-
-    let kanalizer = kanalizer::Kanalizer::new();
-
-    let output = kanalizer.convert(&input.text, &Default::default());
-
-    if output.is_err() {
-        laravel::abort!(StatusCode::BAD_REQUEST, output.err().unwrap().to_string());
+pub async fn convert(Valid(input): Valid<Input>) -> laravel::Result<Json<Value>> {
+    // Use the crate-level convert(), which reuses a shared model instance.
+    // Kanalizer::new() would rebuild every model weight on each request.
+    match kanalizer::convert(&input.text).perform() {
+        Ok(text) => Ok(Json(json!({ "text": text }))),
+        Err(error) => laravel::abort!(StatusCode::BAD_REQUEST, error.to_string()),
     }
-
-    Ok(Json(json!({
-        "text": output.ok().unwrap().to_string(),
-    })))
 }
