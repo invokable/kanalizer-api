@@ -13,7 +13,7 @@ pub async fn convert(request: Request) -> laravel::Result<Json<Value>> {
 
     let kanalizer = kanalizer::Kanalizer::new();
 
-    let output = kanalizer.convert(&*input.text, &Default::default());
+    let output = kanalizer.convert(&input.text, &Default::default());
 
     if output.is_err() {
         laravel::abort!(StatusCode::BAD_REQUEST, output.err().unwrap().to_string());
