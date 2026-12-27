@@ -4,8 +4,6 @@ use laravel::validation::invalid;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
-use crate::http::handlers::kanalizer;
-
 /// セッションに変換履歴を保存するときのキー。
 const HISTORY_KEY: &str = "kanalizer_history";
 
@@ -60,14 +58,14 @@ pub async fn store(session: Session, Valid(input): Valid<Input>) -> laravel::Res
     history.truncate(HISTORY_LIMIT);
     session.put(HISTORY_KEY, &history);
 
-    Ok(redirect!(kanalizer::index))
+    Ok(redirect!(super::kanalizer::index))
 }
 
 /// 変換履歴を消す。
 pub async fn clear(session: Session) -> laravel::Result<Redirect> {
     session.forget(HISTORY_KEY);
 
-    Ok(redirect!(kanalizer::index))
+    Ok(redirect!(super::kanalizer::index))
 }
 
 /// APIからの変換。JSONで結果を返す。
