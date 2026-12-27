@@ -2,6 +2,21 @@
 
 This is a full-stack Laravel for Rust application with an Inertia + React + TypeScript + Tailwind frontend.
 
+## このアプリについて（kanalizer-api）
+
+英単語をカタカナの読みに変換するWebページ（トップ、誰でも利用可）とAPI（`POST /api/kanalizer`）です。変換は[VOICEVOXのkanalizer](https://github.com/VOICEVOX/kanalizer)（Rust版、crates.io未公開のためgit依存）。公開先は https://kanalizer.laravel.cloud/ （Laravel Cloud、本番は `KANALIZER_TOKEN` 設定済み）。説明文・UI・バリデーションメッセージ・コミットメッセージは日本語で書きます。
+
+守るべき制約：
+
+- kanalizerが受け付けるのは小文字a-zのみ。大文字は `#[transform(lowercase)]` で小文字化してから渡す。スペース・記号・数字・日本語が混ざるとエラーになるので、文章の変換はできない（単語ごとに呼ぶ前提）。無効文字を無視するオプション（`error_on_invalid_input: false`）は区切りが消えるだけで文章変換には使えない
+- 変換は必ず `kanalizer::convert(&text).perform()` を使う。`Kanalizer::new()` はモデルの重みを毎回作り直すので、リクエストごとに生成しない
+- ハンドラーのモジュール名 `handlers::kanalizer` はクレート名 `kanalizer` と衝突する。ハンドラーファイル内で `use crate::http::handlers::kanalizer;` と書くとクレート側が隠れて壊れる（リダイレクトは `redirect!(super::kanalizer::index)`）
+- APIは `KANALIZER_TOKEN` 設定時のみBearer必須（不一致は401、定数時間比較）。未設定・空文字は誰でも使える（フレームワークが空を未設定として扱う）。空白のみの値は設定ミスとして全拒否。トップページのAPI案内はトークン未設定時だけ表示する（`apiOpen` props）
+- 変換履歴はセッション（`SESSION_DRIVER=cookie`）に最大10件。cookieの4KB制限があるので件数や保存内容を増やさない。同じ単語の再変換は重複させず先頭へ移動する
+- Webの変換フォームには60回/分のレート制限（`Throttle`）が付いている。APIには付けていない
+- kanalizerのビルド時にモデルをHugging Faceからダウンロードする。オフライン環境ではビルドできない
+- テストは `tests/kanalizer.rs`。トークンの有無は `app_with_token` / `app_without_token` のfactoryで切り替える
+
 ## Project Layout
 
 - `src/app.rs` — Application configuration (`Application::configure()`), migrations, auth, routing, and middleware.
