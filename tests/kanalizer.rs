@@ -86,14 +86,25 @@ async fn bearer_token_is_required_when_configured(app: Application) {
         .assert_json(json!({ "text": "カナライザー" }));
 }
 
-#[laravel::test]
+#[laravel::test(app = app_without_token)]
 async fn the_top_page_shows_the_converter(app: Application) {
     app.get("/")
         .await
         .assert_ok()
         .assert_inertia()
         .component("Kanalizer")
-        .has_count("history", 0);
+        .has_count("history", 0)
+        .equals("apiOpen", true);
+}
+
+#[laravel::test(app = app_with_token)]
+async fn the_api_note_is_hidden_when_a_token_is_configured(app: Application) {
+    app.get("/")
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .component("Kanalizer")
+        .equals("apiOpen", false);
 }
 
 #[laravel::test]

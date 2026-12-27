@@ -4,6 +4,8 @@ use laravel::validation::invalid;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
+use crate::config::services::Kanalizer;
+
 /// セッションに変換履歴を保存するときのキー。
 const HISTORY_KEY: &str = "kanalizer_history";
 
@@ -32,7 +34,16 @@ pub struct HistoryEntry {
 
 /// トップページ。変換フォームと、これまでの変換履歴を表示する。
 pub async fn index(session: Session) -> Page {
-    inertia::render("Kanalizer", props! { history => history(&session) })
+    // トークン未設定でAPIが誰でも使えるときだけ、APIの案内を表示する。
+    let api_open = laravel::config().section::<Kanalizer>().token.is_none();
+
+    inertia::render(
+        "Kanalizer",
+        props! {
+            history => history(&session),
+            apiOpen => api_open,
+        },
+    )
 }
 
 /// Webフォームからの変換。結果を履歴の先頭に追加してトップページへ戻る。
