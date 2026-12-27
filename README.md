@@ -2,7 +2,7 @@
 
 英単語をカタカナの読みに変換するWebアプリとAPIです。変換には[VOICEVOXのkanalizer](https://github.com/VOICEVOX/kanalizer)（Rust版）を使い、[Laravel for Rust](https://laravel.com/rust)で作っています。
 
-公開先：https://kanalizer.laravel.cloud/
+公開先：https://kanalizer.invokable.net/
 
 ## 使い方（Web）
 
