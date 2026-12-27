@@ -85,3 +85,91 @@ async fn bearer_token_is_required_when_configured(app: Application) {
         .assert_ok()
         .assert_json(json!({ "text": "カナライザー" }));
 }
+
+#[laravel::test]
+async fn the_top_page_shows_the_converter(app: Application) {
+    app.get("/")
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .component("Kanalizer")
+        .has_count("history", 0);
+}
+
+#[laravel::test]
+async fn converting_a_word_adds_it_to_the_history(app: Application) {
+    let response = app.post("/kanalizer").from("/").form([("text", "Kanalizer")]).await;
+    response.assert_redirect_to("/");
+
+    app.get("/")
+        .with_cookies_from(&response)
+        .await
+        .assert_inertia()
+        .component("Kanalizer")
+        .has_count("history", 1)
+        .equals("history.0.text", "kanalizer")
+        .equals("history.0.converted", "カナライザー");
+}
+
+#[laravel::test]
+async fn invalid_input_redirects_back_with_an_error(app: Application) {
+    app.post("/kanalizer")
+        .from("/")
+        .form([("text", "hello world")])
+        .await
+        .assert_redirect_back_with_errors(&["text"]);
+
+    app.post("/kanalizer")
+        .from("/")
+        .form([("text", "")])
+        .await
+        .assert_redirect_back_with_errors(&["text"]);
+}
+
+#[laravel::test]
+async fn the_history_is_capped_and_deduplicated(app: Application) {
+    use app::http::handlers::kanalizer::HistoryEntry;
+
+    let seeded: Vec<_> = (0..10)
+        .map(|i| json!({ "text": format!("word{i}"), "converted": "ワード" }))
+        .collect();
+
+    app.post("/kanalizer")
+        .from("/")
+        .with_session(json!({ "kanalizer_history": seeded }))
+        .form([("text", "kanalizer")])
+        .await
+        .assert_redirect_to("/")
+        .assert_session_where("kanalizer_history", |history: Vec<HistoryEntry>| {
+            history.len() == 10 && history[0].text == "kanalizer"
+        });
+
+    app.post("/kanalizer")
+        .from("/")
+        .with_session(json!({
+            "kanalizer_history": [
+                { "text": "hello", "converted": "ヘロー" },
+                { "text": "kanalizer", "converted": "カナライザー" },
+            ]
+        }))
+        .form([("text", "kanalizer")])
+        .await
+        .assert_redirect_to("/")
+        .assert_session_where("kanalizer_history", |history: Vec<HistoryEntry>| {
+            history.len() == 2 && history[0].text == "kanalizer"
+        });
+}
+
+#[laravel::test]
+async fn the_history_can_be_cleared(app: Application) {
+    app.post("/kanalizer/clear")
+        .from("/")
+        .with_session(json!({
+            "kanalizer_history": [
+                { "text": "kanalizer", "converted": "カナライザー" },
+            ]
+        }))
+        .await
+        .assert_redirect_to("/")
+        .assert_session_missing("kanalizer_history");
+}
