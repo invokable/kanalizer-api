@@ -118,15 +118,35 @@ async fn converting_a_word_adds_it_to_the_history(app: Application) {
         .assert_inertia()
         .component("Kanalizer")
         .has_count("history", 1)
-        .equals("history.0.text", "kanalizer")
+        .equals("history.0.text", "Kanalizer")
         .equals("history.0.converted", "カナライザー");
 }
 
 #[laravel::test]
+async fn converting_a_sentence_keeps_the_separators(app: Application) {
+    let response = app
+        .post("/kanalizer")
+        .from("/")
+        .form([("text", "Kanalizer, KANALIZER!\nKanalizer 2026.")])
+        .await;
+    response.assert_redirect_to("/");
+
+    app.get("/")
+        .with_cookies_from(&response)
+        .await
+        .assert_inertia()
+        .component("Kanalizer")
+        .has_count("history", 1)
+        .equals("history.0.text", "Kanalizer, KANALIZER!\nKanalizer 2026.")
+        .equals("history.0.converted", "カナライザー, カナライザー!\nカナライザー 2026.");
+}
+
+#[laravel::test]
 async fn invalid_input_redirects_back_with_an_error(app: Application) {
+    // 英字が1つもない入力は変換できない。
     app.post("/kanalizer")
         .from("/")
-        .form([("text", "hello world")])
+        .form([("text", "123 !!!")])
         .await
         .assert_redirect_back_with_errors(&["text"]);
 

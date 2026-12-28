@@ -19,7 +19,7 @@ export default function Kanalizer({ history, apiOpen }: Props) {
                 <main className="w-full max-w-xl">
                     <h1 className="mb-2 text-2xl font-semibold">英単語カタカナ変換</h1>
                     <p className="mb-6 text-sm leading-6 text-[#706f6c] dark:text-[#A1A09A]">
-                        英単語を1つ入力すると、カタカナの読みに変換します（
+                        英単語や英文を入力すると、カタカナの読みに変換します（
                         <a
                             href="https://github.com/VOICEVOX/kanalizer"
                             target="_blank"
@@ -28,17 +28,17 @@ export default function Kanalizer({ history, apiOpen }: Props) {
                         >
                             VOICEVOXのkanalizer
                         </a>
-                        を使用）。大文字は小文字として扱います。スペースや記号、数字、日本語は使えません。
+                        を使用）。英文をそのまま貼っても、単語ごとに変換してスペースや句読点、改行はそのまま残します。大文字は小文字として扱い、数字や日本語はそのまま残ります。
                     </p>
 
                     <Form method="post" action="/kanalizer" resetOnSuccess>
                         {({ errors, processing }) => (
                             <>
-                                <div className="flex gap-2">
-                                    <input
-                                        type="text"
+                                <div className="flex items-start gap-2">
+                                    <textarea
                                         name="text"
-                                        placeholder="例：kanalizer"
+                                        placeholder="例：Hello, Kanalizer!"
+                                        rows={3}
                                         autoFocus
                                         autoComplete="off"
                                         autoCapitalize="none"
@@ -76,11 +76,18 @@ export default function Kanalizer({ history, apiOpen }: Props) {
                             <ul className="divide-y divide-[#e3e3e0] rounded-lg bg-white shadow-[inset_0px_0px_0px_1px_rgba(26,26,0,0.16)] dark:divide-[#3E3E3A] dark:bg-[#161615] dark:shadow-[inset_0px_0px_0px_1px_#fffaed2d]">
                                 {history.map((entry, index) => (
                                     <li key={`${entry.text}-${index}`} className="flex items-baseline gap-3 px-4 py-3">
-                                        <span className="text-sm text-[#706f6c] dark:text-[#A1A09A]">{entry.text}</span>
-                                        <span aria-hidden="true" className="text-[#dbdbd7] dark:text-[#3E3E3A]">
+                                        <span className="min-w-0 text-sm break-words whitespace-pre-wrap text-[#706f6c] dark:text-[#A1A09A]">
+                                            {entry.text}
+                                        </span>
+                                        <span
+                                            aria-hidden="true"
+                                            className="shrink-0 text-[#dbdbd7] dark:text-[#3E3E3A]"
+                                        >
                                             →
                                         </span>
-                                        <span className={index === 0 ? 'text-lg font-semibold' : 'text-base'}>
+                                        <span
+                                            className={`min-w-0 break-words whitespace-pre-wrap ${index === 0 ? 'text-lg font-semibold' : 'text-base'}`}
+                                        >
                                             {entry.converted}
                                         </span>
                                     </li>
