@@ -134,7 +134,8 @@ pub async fn clear(session: Session) -> laravel::Result<Redirect> {
 pub async fn convert(Valid(input): Valid<ApiInput>) -> laravel::Result<Json<Value>> {
     match convert_sentence(&input.text) {
         Ok(Some(text)) => Ok(Json(json!({ "text": text }))),
-        Ok(None) => laravel::abort!(StatusCode::BAD_REQUEST, "英字を含む英文を入力してください。".to_owned()),
+        // 英字がなければ、元の文章をそのまま返す。
+        Ok(None) => Ok(Json(json!({ "text": input.text }))),
         Err(error) => laravel::abort!(StatusCode::BAD_REQUEST, error.to_string()),
     }
 }

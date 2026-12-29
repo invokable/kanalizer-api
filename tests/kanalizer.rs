@@ -45,11 +45,12 @@ async fn converts_a_sentence_keeping_the_separators(app: Application) {
 }
 
 #[laravel::test(app = app_without_token)]
-async fn text_without_letters_is_rejected(app: Application) {
+async fn text_without_letters_is_returned_as_is(app: Application) {
     app.post("/api/kanalizer")
         .json(json!({ "text": "123 !!!" }))
         .await
-        .assert_bad_request();
+        .assert_ok()
+        .assert_json(json!({ "text": "123 !!!" }));
 }
 
 #[laravel::test(app = app_without_token)]
