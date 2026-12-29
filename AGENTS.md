@@ -8,12 +8,13 @@ This is a full-stack Laravel for Rust application with an Inertia + React + Type
 
 守るべき制約：
 
-- kanalizerが受け付けるのは小文字a-zのみ。APIは単語1つだけを受け付ける（大文字は `#[transform(lowercase)]` で小文字化）。Webフォームは前処理で文章を英字の連続と区切りに分け、単語ごとに小文字化して変換し、区切りを保って組み立て直す。無効文字を無視するオプション（`error_on_invalid_input: false`）は区切りが消えるので使わない
+- kanalizerが受け付けるのは小文字a-zのみ。WebフォームもAPIも、前処理で文章を英字の連続と区切りに分け、単語ごとに小文字化して変換し、区切りを保って組み立て直す（`convert_sentence`）。無効文字を無視するオプション（`error_on_invalid_input: false`）は区切りが消えるので使わない。入力上限はWebが500文字、APIが1000文字
 - 変換は必ず `kanalizer::convert(&text).perform()` を使う。`Kanalizer::new()` はモデルの重みを毎回作り直すので、リクエストごとに生成しない
 - ハンドラーのモジュール名 `handlers::kanalizer` はクレート名 `kanalizer` と衝突する。ハンドラーファイル内で `use crate::http::handlers::kanalizer;` と書くとクレート側が隠れて壊れる（リダイレクトは `redirect!(super::kanalizer::index)`）
 - APIは `KANALIZER_TOKEN` 設定時のみBearer必須（不一致は401、定数時間比較）。未設定・空文字は誰でも使える（フレームワークが空を未設定として扱う）。空白のみの値は設定ミスとして全拒否。トップページのAPI案内はトークン未設定時だけ表示する（`apiOpen` props）
 - 変換履歴はセッション（`SESSION_DRIVER=cookie`）に最大10件。cookieの4KB制限があるので、履歴が膨らんだ場合は古いものから落とす（最新の1件は必ず残す）。同じ入力の再変換は重複させず先頭へ移動する
 - Webの変換フォームには60回/分のレート制限（`Throttle`）が付いている。APIには付けていない
+- APIはPHPからのサーバー間呼び出しだけを想定し、CORSは有効にしない（`src/config/cors.rs` の `paths` は空。設定ファイルごと消すとフレームワーク既定で `api/*` が全オリジン許可に戻るので消さない）
 - kanalizerのビルド時にモデルをHugging Faceからダウンロードする。オフライン環境ではビルドできない
 - テストは `tests/kanalizer.rs`。トークンの有無は `app_with_token` / `app_without_token` のfactoryで切り替える
 
