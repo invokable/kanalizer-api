@@ -16,20 +16,20 @@ const HISTORY_LIMIT: usize = 10;
 /// 文章の履歴で膨らんだ場合は古いものから落とす。最新の1件は必ず残す。
 const HISTORY_BYTE_LIMIT: usize = 3000;
 
+/// API用の入力。文章をそのまま受け付け、区切り（空白・句読点・改行など）は
+/// 変換時にそのまま残す。PHPからの呼び出しを想定し、Webフォームより長めに許す。
 #[laravel::input]
 #[validate(anyone)]
-pub struct Input {
-    // kanalizerが受け付けるのは小文字a-zのみなので、先に小文字化する。
-    #[transform(lowercase)]
+pub struct ApiInput {
     #[validate(
-        required.message("英単語を入力してください。"),
-        max_length(100).message("英単語は:max文字以内で入力してください。"),
-        label = "英単語"
+        required.message("英文を入力してください。"),
+        max_length(1000).message("英文は:max文字以内で入力してください。"),
+        label = "英文"
     )]
     text: String,
 }
 
-/// Webフォーム用の入力。APIと違い、文章をそのまま受け付ける。
+/// Webフォーム用の入力。文章をそのまま受け付ける。
 /// 区切り（空白・句読点・改行など）は変換時にそのまま残す。
 #[laravel::input]
 #[validate(anyone)]
@@ -131,11 +131,11 @@ pub async fn clear(session: Session) -> laravel::Result<Redirect> {
 }
 
 /// APIからの変換。JSONで結果を返す。
-pub async fn convert(Valid(input): Valid<Input>) -> laravel::Result<Json<Value>> {
-    // クレート側のconvert()はモデルを共有する。Kanalizer::new()を
-    // リクエストごとに作ると、モデルの重みを毎回作り直してしまう。
-    match kanalizer::convert(&input.text).perform() {
-        Ok(text) => Ok(Json(json!({ "text": text }))),
+pub async fn convert(Valid(input): Valid<ApiInput>) -> laravel::Result<Json<Value>> {
+    match convert_sentence(&input.text) {
+        Ok(Some(text)) => Ok(Json(json!({ "text": text }))),
+        // 英字がなければ、元の文章をそのまま返す。
+        Ok(None) => Ok(Json(json!({ "text": input.text }))),
         Err(error) => laravel::abort!(StatusCode::BAD_REQUEST, error.to_string()),
     }
 }

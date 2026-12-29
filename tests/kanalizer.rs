@@ -29,16 +29,39 @@ async fn uppercase_letters_are_normalized(app: Application) {
 }
 
 #[laravel::test(app = app_without_token)]
-async fn text_with_invalid_characters_is_rejected(app: Application) {
+async fn converts_a_sentence_keeping_the_separators(app: Application) {
     app.post("/api/kanalizer")
-        .json(json!({ "text": "hello world" }))
+        .json(json!({ "text": "Kanalizer, KANALIZER!\nKanalizer 2026." }))
         .await
-        .assert_bad_request();
+        .assert_ok()
+        .assert_json(json!({ "text": "カナライザー, カナライザー!\nカナライザー 2026." }));
 
+    // 日本語や数字はそのまま残る。
     app.post("/api/kanalizer")
-        .json(json!({ "text": "hello!" }))
+        .json(json!({ "text": "kanalizerは便利です" }))
         .await
-        .assert_bad_request();
+        .assert_ok()
+        .assert_json(json!({ "text": "カナライザーは便利です" }));
+}
+
+#[laravel::test(app = app_without_token)]
+async fn text_without_letters_is_returned_as_is(app: Application) {
+    app.post("/api/kanalizer")
+        .json(json!({ "text": "123 !!!" }))
+        .await
+        .assert_ok()
+        .assert_json(json!({ "text": "123 !!!" }));
+}
+
+#[laravel::test(app = app_without_token)]
+async fn cors_is_not_enabled(app: Application) {
+    // PHPからの呼び出しだけを想定しているため、CORSヘッダーは返さない。
+    app.post("/api/kanalizer")
+        .header("origin", "https://example.com")
+        .json(json!({ "text": "kanalizer" }))
+        .await
+        .assert_ok()
+        .assert_header_missing("access-control-allow-origin");
 }
 
 #[laravel::test(app = app_without_token)]
@@ -59,7 +82,7 @@ async fn empty_or_missing_text_fails_validation(app: Application) {
 #[laravel::test(app = app_without_token)]
 async fn overly_long_text_fails_validation(app: Application) {
     app.post("/api/kanalizer")
-        .json(json!({ "text": "a".repeat(101) }))
+        .json(json!({ "text": "a".repeat(1001) }))
         .await
         .assert_status(422)
         .assert_invalid(&["text"]);
